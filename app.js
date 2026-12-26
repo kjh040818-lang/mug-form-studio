@@ -9,6 +9,39 @@ const curveSchema=[['upperCurve','상부 곡률',-60,60,1,'%'],['lowerCurve','�
 const organicSchema=[['oval','타원 깊이 / 폭',70,120,1,'%'],['lean','몸체 기울기',-16,16,1,'mm'],['wave','몸체 물결 강도',0,15,1,'%'],['lobes','물결 개수',2,6,1,'개'],['twist','비틀림',-90,90,1,'°'],['rimWave','입구 물결 높이',0,6,.5,'mm']];
 const imageSchema=[['imageSize','이미지 크기',5,55,1,'%'],['imageAngle','좌우 위치',-180,180,1,'°'],['imageY','상하 위치 (위에서)',10,90,1,'%'],['imageRotate','이미지 회전',-180,180,1,'°']];
 const textSchema=[['textSize','글씨 크기',3,24,.5,'mm'],['textAngle','좌우 위치',-180,180,1,'°'],['textY','상하 위치 (위에서)',10,90,1,'%'],['textRotate','글씨 회전',-180,180,1,'°']];
+/* Font choices are loaded only on demand. The selected text is never sent to the font service. */
+const fontGroups=[
+ ['기본 글꼴',[
+  ['sans','기본 고딕','system-ui, sans-serif',600],['serif','기본 세리프','Georgia, "Noto Serif CJK KR", serif',600],['mono','기본 모노','monospace',600],
+  ['sans-light','가는 고딕','system-ui, sans-serif',300],['sans-bold','굵은 고딕','system-ui, sans-serif',800]
+ ]],
+ ['한글 · 고딕 / 명조',[
+  ['noto-sans','Noto Sans KR','Noto Sans KR',400,1],['noto-serif','Noto Serif KR','Noto Serif KR',400,1],['nanum-gothic','나눔고딕','Nanum Gothic',400,1],
+  ['nanum-myeongjo','나눔명조','Nanum Myeongjo',400,1],['gowun-dodum','고운돋움','Gowun Dodum',400,1],['gowun-batang','고운바탕','Gowun Batang',400,1],
+  ['hahmlet','함렛','Hahmlet',400,1],['song-myung','송명','Song Myung',400,1],['diphylleia','산하엽','Diphylleia',400,1],
+  ['sunflower','해바라기','Sunflower',500,1],['do-hyeon','도현','Do Hyeon',400,1],['black-han','검은고딕','Black Han Sans',400,1],
+  ['jua','주아','Jua',400,1],['dongle','동글','Dongle',400,1]
+ ]],
+ ['한글 · 손글씨 / 붓글씨',[
+  ['nanum-pen','나눔손글씨 펜','Nanum Pen Script',400,1],['nanum-brush','나눔손글씨 붓','Nanum Brush Script',400,1],['gaegu','개구','Gaegu',400,1],
+  ['single-day','싱글데이','Single Day',400,1],['hi-melody','하이멜로디','Hi Melody',400,1],['yeon-sung','연성','Yeon Sung',400,1],
+  ['gamja','감자꽃','Gamja Flower',400,1],['cute','큐트','Cute Font',400,1]
+ ]],
+ ['영문 · 로고 / 세리프',[
+  ['montserrat','Montserrat','Montserrat',500,1],['poppins','Poppins','Poppins',500,1],['raleway','Raleway','Raleway',400,1],
+  ['quicksand','Quicksand','Quicksand',500,1],['playfair','Playfair Display','Playfair Display',400,1],['cormorant','Cormorant Garamond','Cormorant Garamond',500,1],
+  ['bodoni','Bodoni Moda','Bodoni Moda',500,1],['cinzel','Cinzel','Cinzel',400,1],['abril','Abril Fatface','Abril Fatface',400,1]
+ ]],
+ ['영문 · 손글씨 / 필기체',[
+  ['dancing','Dancing Script','Dancing Script',500,1],['great-vibes','Great Vibes','Great Vibes',400,1],['allura','Allura','Allura',400,1],['caveat','Caveat','Caveat',500,1],
+  ['pacifico','Pacifico','Pacifico',400,1],['sacramento','Sacramento','Sacramento',400,1],['satisfy','Satisfy','Satisfy',400,1],['amatic','Amatic SC','Amatic SC',400,1]
+ ]]
+];
+const fontCatalog=Object.fromEntries(fontGroups.flatMap(([group,list])=>list.map(([id,label,family,weight,web])=>[id,{label,family,weight,web:!!web,group}])));
+const fontInfo=id=>fontCatalog[id]||fontCatalog.sans;
+const fontStack=f=>f.web?'"'+f.family+'", '+(f.group.includes('세리프')||f.group.includes('명조')?'"Noto Serif CJK KR", serif':'"Noto Sans CJK KR", sans-serif'):f.family;
+function populateFonts(){const select=$('printFont');select.replaceChildren();for(const [label,list] of fontGroups){const group=document.createElement('optgroup');group.label=label;for(const [id,name,family,weight,web] of list){const item=document.createElement('option');item.value=id;item.textContent=name;group.append(item)}select.append(group)}}
+populateFonts();
 const allSchema=[...schema,...curveSchema,...organicSchema,...imageSchema,...textSchema];
 const printKeys=new Set([...imageSchema,...textSchema].map(a=>a[0]));
 const designKeys=['imageData','imageSize','imageAngle','imageY','imageRotate','text','textSize','textAngle','textY','textRotate','textColor','textFont'];
@@ -22,7 +55,7 @@ const visibleHandle=s=>s.handleOn?s.handle:0;
 const presets=[['Pebble 기본',{}],['넓고 둥글게',{w:105,h:73,rim:96,base:78,round:92}],['부드러운 균형',{w:100,h:85,rim:95,base:82,round:85}],['낮고 개방적',{w:110,h:67,rim:100,base:72,round:86}]];
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch(e){return fallback}}
 function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}}
-function sanitize(value){const p={...defaults};for(const [k,label,min,max] of allSchema){if(Number.isFinite(Number(value?.[k])))p[k]=clamp(Number(value[k]),min,max)}if(Object.prototype.hasOwnProperty.call(palette,value?.color)||isHex(value?.color))p.color=value.color;p.handleOn=value?.handleOn!==false;p.text=typeof value?.text==='string'?value.text.slice(0,120):'';p.textColor=isHex(value?.textColor)?value.textColor:defaults.textColor;p.textFont=['sans','serif','mono'].includes(value?.textFont)?value.textFont:defaults.textFont;p.imageData=typeof value?.imageData==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(value.imageData)&&value.imageData.length<2000000?value.imageData:'';return p}
+function sanitize(value){const p={...defaults};for(const [k,label,min,max] of allSchema){if(Number.isFinite(Number(value?.[k])))p[k]=clamp(Number(value[k]),min,max)}if(Object.prototype.hasOwnProperty.call(palette,value?.color)||isHex(value?.color))p.color=value.color;p.handleOn=value?.handleOn!==false;p.text=typeof value?.text==='string'?value.text.slice(0,120):'';p.textColor=isHex(value?.textColor)?value.textColor:defaults.textColor;p.textFont=Object.prototype.hasOwnProperty.call(fontCatalog,value?.textFont)?value.textFont:defaults.textFont;p.imageData=typeof value?.imageData==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(value.imageData)&&value.imageData.length<2000000?value.imageData:'';return p}
 let p=sanitize(readLocal('mug-form-settings-v1',defaults)), saved=readLocal('mug-form-designs-v1',[]);if(!Array.isArray(saved))saved=[];
 let view='perspective',zoom=1,azimuth=.40,elevation=.30,rotating=false,dirty=true,geom=null,toastTimer;
 const controlEls={};
@@ -94,7 +127,7 @@ function updateMetrics(){const {w,h,d,rim,base}=geom.dim;$('capacity').innerHTML
  $('miniDiagram').innerHTML='<path d="'+handlePath(p,x,y,s)+'" fill="none" stroke="'+c+'" stroke-width="'+p.thick*s+'" stroke-linecap="round"/><path d="'+mugPath(p,x,y,s)+'" fill="'+c+'" stroke="#8b7a65" stroke-width=".8"/><g stroke="#817468" stroke-width=".75" fill="none"><path d="M'+(x-rt)+' '+(top-14)+'H'+(x+rt)+' M'+(x-rt)+' '+(top-18)+'v8 M'+(x+rt)+' '+(top-18)+'v8"/><path d="M'+(x-r)+' 149 H'+(x+r)+' M'+(x-r)+' 145v8 M'+(x+r)+' 145v8"/><path d="M22 '+top+'V'+y+' M18 '+top+'h8 M18 '+y+'h8"/></g><g fill="#766653" font-size="9" text-anchor="middle"><text x="'+x+'" y="'+(top-18)+'">Ø '+fmt(rim)+'</text><text x="'+x+'" y="161">Ø '+fmt(w)+'</text><text x="14" y="'+((top+y)/2)+'" transform="rotate(-90 14 '+((top+y)/2)+')">'+fmt(h)+' mm</text></g>';
 }
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function spec(){return ['MUG 001 — 형태 설계값 (소성 후 목표 치수)',...allSchema.filter(([key])=>p.handleOn||!['handle','hh','thick','attach'].includes(key)).map(([key,label,,, ,unit])=>label+': '+p[key]+unit),'손잡이: '+(p.handleOn?'ON':'OFF'),'인쇄 문구: '+p.text,'문구 색상: '+p.textColor,'이미지: '+(p.imageData?'첨부됨 (인쇄 도안 PNG 별도 저장)':'없음'),'색상: '+colorInfo(p.color)[0]+' ('+colorInfo(p.color)[1]+')','입구 X방향 외경: '+fmt(geom.dim.rim)+'mm','바닥 X방향 외경: '+fmt(geom.dim.base)+'mm','실제 모델 폭 × 깊이 × 높이: '+fmt(geom.dim.w)+' × '+fmt(geom.dim.d)+' × '+fmt(geom.dim.h)+'mm','사용 용량(가장 낮은 입구 아래 5mm): '+geom.capacity+'ml','만수 용량: '+geom.full+'ml','소성 전 몸체 폭: '+fmt(geom.dim.w/(1-p.shrink/100))+'mm','소성 전 높이: '+fmt(geom.dim.h/(1-p.shrink/100))+'mm','주의: 검토용 기하 모델. 실측 및 제조 적합성 확인 필요.'].join('\n')}
+function spec(){return ['MUG 001 — 형태 설계값 (소성 후 목표 치수)',...allSchema.filter(([key])=>p.handleOn||!['handle','hh','thick','attach'].includes(key)).map(([key,label,,, ,unit])=>label+': '+p[key]+unit),'손잡이: '+(p.handleOn?'ON':'OFF'),'인쇄 문구: '+p.text,'글꼴: '+fontInfo(p.textFont).label,'문구 색상: '+p.textColor,'이미지: '+(p.imageData?'첨부됨 (인쇄 도안 PNG 별도 저장)':'없음'),'색상: '+colorInfo(p.color)[0]+' ('+colorInfo(p.color)[1]+')','입구 X방향 외경: '+fmt(geom.dim.rim)+'mm','바닥 X방향 외경: '+fmt(geom.dim.base)+'mm','실제 모델 폭 × 깊이 × 높이: '+fmt(geom.dim.w)+' × '+fmt(geom.dim.d)+' × '+fmt(geom.dim.h)+'mm','사용 용량(가장 낮은 입구 아래 5mm): '+geom.capacity+'ml','만수 용량: '+geom.full+'ml','소성 전 몸체 폭: '+fmt(geom.dim.w/(1-p.shrink/100))+'mm','소성 전 높이: '+fmt(geom.dim.h/(1-p.shrink/100))+'mm','주의: 검토용 기하 모델. 실측 및 제조 적합성 확인 필요.'].join('\n')}
 $('export').onclick=()=>{download('MUG-001-design.txt',spec(),'text/plain;charset=utf-8');tell('설계값을 내보냈어')};
 $('reset').onclick=()=>{p={...defaults};zoom=1;azimuth=.40;elevation=.30;update();tell('초기값으로 돌아왔어')};
 function renderSaved(){const list=$('savedList');list.replaceChildren();if(!saved.length){list.innerHTML='<div class="empty">마음에 드는 형태를 저장해 봐.</div>';return}saved.forEach((a,i)=>{const row=document.createElement('div');row.className='saved-item';const load=document.createElement('button');load.className='load';load.textContent=a.name;load.onclick=()=>{p=sanitize(a.params);update();tell(a.name+' 불러옴')};const del=document.createElement('button');del.className='delete';del.textContent='×';del.title='삭제';del.onclick=()=>{saved.splice(i,1);writeLocal('mug-form-designs-v1',saved);renderSaved()};row.append(load,del);list.append(row)})}
@@ -103,7 +136,28 @@ $('saveDesign').onclick=()=>{const name=prompt('디자인 이름','Pebble '+Stri
 const textureCanvas=document.createElement('canvas');textureCanvas.width=1024;textureCanvas.height=512;
 const TX=textureCanvas.width,TY=textureCanvas.height;
 let imageCache=null,imageKey='',textureSignature='',hasArtwork=false,textureMask=null,textureShades=[];
+const fontCSS=new Map();let fontRequest='',fontState='idle';
+function fontCSSReady(f){
+ const k=f.family+'|'+f.weight;if(fontCSS.has(k))return fontCSS.get(k);
+ const link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.family).replace(/%20/g,'+')+':wght@'+f.weight+'&display=swap';
+ const task=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('font timeout')),12000);link.onload=()=>{clearTimeout(timer);resolve()};link.onerror=()=>{clearTimeout(timer);reject(new Error('font unavailable'))};document.head.appendChild(link)});
+ fontCSS.set(k,task);task.catch(()=>{fontCSS.delete(k);link.remove()});return task
+}
+function syncFontPreview(){
+ const f=fontInfo(p.textFont),field=$('printText');
+ field.style.fontFamily=fontStack(f);field.style.fontWeight=f.weight;
+ const sample=$('fontSample');sample.style.fontFamily=fontStack(f);sample.style.fontWeight=f.weight;
+ sample.textContent=f.group.startsWith('영문')?'Love & Comfort':'사랑과 위로 · Love';
+ const req=p.textFont+'|'+p.text;if(req===fontRequest)return;fontRequest=req;const state=$('fontStatus');
+ if(!f.web){fontState='ready';state.textContent='기본 글꼴 · 바로 적용';$('downloadTexture').disabled=false;return}
+ fontState='loading';state.textContent='글꼴 불러오는 중…';$('downloadTexture').disabled=true;
+ const sampleText=(f.group.startsWith('영문')?'Love & Comfort':'사랑과 위로 · Love')+' '+p.text;
+ fontCSSReady(f).then(()=>Promise.race([document.fonts.load(f.weight+' 16px "'+f.family+'"',sampleText),new Promise((_,reject)=>setTimeout(()=>reject(new Error('font timeout')),12000))])).then(faces=>{
+  if(req!==fontRequest)return;if(!faces.length)throw Error('font unavailable');fontState='ready';state.textContent=f.group.startsWith('영문')?'적용 완료 · 한글은 대체 글꼴':'글꼴 적용 완료';$('downloadTexture').disabled=false;textureSignature='';refreshArtwork();dirty=true
+ }).catch(()=>{if(req!==fontRequest)return;fontState='failed';state.textContent='불러오기 실패 · 대체 글꼴 적용';$('downloadTexture').disabled=false;textureSignature='';refreshArtwork();dirty=true})
+}
 function refreshArtwork(){
+ syncFontPreview();
  const key=p.imageData;
  if(key!==imageKey){imageKey=key;imageCache=null;if(key){const im=new Image();im.onload=()=>{if(imageKey===key){imageCache=im;textureSignature='';refreshArtwork();dirty=true}};im.onerror=()=>{if(imageKey===key){p.imageData='';imageKey='';syncControls();persist();tell('이미지를 읽지 못했어')}};im.src=key}}
  const signature=JSON.stringify([p.w,p.h,...designKeys.map(k=>k==='imageData'?(imageCache?imageKey:''):p[k])]);if(signature===textureSignature)return;textureSignature=signature;
@@ -111,7 +165,7 @@ function refreshArtwork(){
  const circum=Math.PI*p.w, sx=TX/circum, sy=TY/p.h;
  function wrapped(angle,y,rotation,draw){const cx=((.75+angle/360)%1+1)%1*TX,cy=y/100*TY;for(const x of [cx-TX,cx,cx+TX]){ctx.save();ctx.translate(x,cy);ctx.scale(sx,sy);ctx.rotate(rotation*Math.PI/180);draw(ctx);ctx.restore()}}
  if(imageCache){let ww=circum*p.imageSize/100,hh=ww*imageCache.height/imageCache.width;if(hh>p.h*.88){ww*=p.h*.88/hh;hh=p.h*.88}wrapped(p.imageAngle,p.imageY,p.imageRotate,c=>c.drawImage(imageCache,-ww/2,-hh/2,ww,hh))}
- if(p.text.trim()){const lines=p.text.split(/\r?\n/).slice(0,6);const font={sans:'system-ui, sans-serif',serif:'Georgia, serif',mono:'monospace'}[p.textFont];wrapped(p.textAngle,p.textY,p.textRotate,c=>{c.font='600 '+p.textSize+'px '+font;c.fillStyle=p.textColor;c.textAlign='center';c.textBaseline='middle';lines.forEach((line,i)=>c.fillText(line,0,(i-(lines.length-1)/2)*p.textSize*1.18,circum*.9))})}
+ if(p.text.trim()){const lines=p.text.split(/\r?\n/).slice(0,6);const font=fontInfo(p.textFont);wrapped(p.textAngle,p.textY,p.textRotate,c=>{c.font=font.weight+' '+p.textSize+'px '+fontStack(font);c.fillStyle=p.textColor;c.textAlign='center';c.textBaseline='middle';lines.forEach((line,i)=>c.fillText(line,0,(i-(lines.length-1)/2)*p.textSize*1.18,circum*.9))})}
  hasArtwork=!!(imageCache||p.text.trim());textureMask=null;textureShades=[];
  if(hasArtwork){const pixels=ctx.getImageData(0,0,TX,TY).data;textureMask=new Uint8Array(32*16);for(let y=0;y<TY;y++)for(let x=0;x<TX;x++)if(pixels[(y*TX+x)*4+3]>1)textureMask[(y>>5)*32+(x>>5)]=1;
  for(let i=0;i<9;i++){const c=document.createElement('canvas');c.width=TX;c.height=TY;const q=c.getContext('2d');q.drawImage(textureCanvas,0,0);const f=.52+i*.085;q.globalCompositeOperation='source-atop';q.fillStyle=f<1?'rgba(0,0,0,'+(1-f)+')':'rgba(255,255,255,'+(f-1)+')';q.fillRect(0,0,TX,TY);textureShades.push(c)}}
