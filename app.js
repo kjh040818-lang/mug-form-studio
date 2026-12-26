@@ -229,32 +229,70 @@ function renderDrawing(mode){const ctx=drawing.getContext('2d'),dpr=Math.min(win
  if(mode==='section'){const inner=[];for(let i=0;i<=80;i++){const yy=mix(p.h,p.wall+1,i/80),a=deformPoint(p,profileAt(p,yy)-p.wall,yy,Math.PI);inner.push(a)}for(let i=0;i<=80;i++){const yy=mix(p.wall+1,p.h,i/80),a=deformPoint(p,profileAt(p,yy)-p.wall,yy,0);inner.push(a)}const path=inner.map((a,i)=>(i?'L ':'M ')+(x+a[0]*s)+' '+(y-a[1]*s)).join(' ')+' Z';ctx.fillStyle='#efe7da';ctx.fill(new Path2D(path));ctx.strokeStyle='#8d7862';ctx.stroke(new Path2D(path));const fillY=p.h-p.rimWave-5,il=deformPoint(p,profileAt(p,fillY)-p.wall,fillY,Math.PI),ir=deformPoint(p,profileAt(p,fillY)-p.wall,fillY,0);line([[x+il[0]*s,y-fillY*s],[x+ir[0]*s,y-fillY*s]],'#8d9b8d',1.5);label('사용 수위',x,y-fillY*s+15);if(dims)label('벽 두께 '+p.wall+'mm',x,y-(p.wall+1)*s-9)}
  if(dims){hdim(x-rim*s,x+rim*s,y-(p.h+p.rimWave)*s-23,'입구 '+fmt(geom.dim.rim)+' mm');hdim(x-r*s,x+r*s,y+25,'몸체 '+fmt(geom.dim.w)+' mm');vdim(Math.max(24,x-r*s-27),y-geom.dim.h*s,y,fmt(geom.dim.h)+' mm')}
 }
-function selectView(next){view=next;document.querySelectorAll('#viewTabs button').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});canvas.hidden=next!=='perspective'||!shadersOK;drawing.hidden=next==='perspective'&&shadersOK;$('stageHint').textContent=next==='perspective'?'드래그하여 회전 · 스크롤하여 확대':(next==='section'?'단면 · 실제 내부 형상 및 벽 두께 근사':'치수 검토 · 스크롤하여 확대');$('autoRotate').hidden=next!=='perspective';if(next!=='perspective'){rotating=false;$('autoRotate').classList.remove('selected')}dirty=true}
+/* Same-scale hand reference: an illustrative palm, calibrated from fingertip to wrist. */
+let handLength=clamp(Number(readLocal('cup-hand-length-mm-v1',175))||175,130,220);
+const handPhoto=new Image();
+let handReady=false,handFailed=false;
+const handCrop={x:.135,y:.015,w:.695,h:.885};
+const handAspect=400*handCrop.w/(600*handCrop.h);
+if($('handLength'))$('handLength').value=handLength;
+handPhoto.onload=()=>{handReady=true;dirty=true};
+handPhoto.onerror=()=>{handFailed=true;dirty=true};
+if(window.CUP_HAND_REFERENCE)handPhoto.src=window.CUP_HAND_REFERENCE;else handFailed=true;
+function setHandLength(v){if(!Number.isFinite(v))return;handLength=clamp(Math.round(v),130,220);if($('handLength'))$('handLength').value=handLength;writeLocal('cup-hand-length-mm-v1',handLength);dirty=true}
+$('handLength')?.addEventListener('change',e=>setHandLength(e.target.valueAsNumber));
+if($('resetHandLength'))$('resetHandLength').onclick=()=>setHandLength(175);
+function compareLayout(w,h,span){
+ const cupW=span[0]*60,cupH=span[1]*60,handW=handLength*handAspect,gap=18,total=cupW+gap+handW;
+ const top=58,bottom=h-62,avail=Math.max(60,bottom-top);
+ const scale=Math.max(.1,Math.min(Math.max(80,w-88)/total,avail/Math.max(cupH,handLength)));
+ const left=(w-total*scale)/2,baseline=(top+bottom+Math.max(cupH,handLength)*scale)/2;
+ return {scale,baseline,left,cupW,cupH,handW,cupCenter:left+cupW*scale/2,handX:left+(cupW+gap)*scale}
+}
+function drawCompareReference(ctx,w,h,c){
+ const {scale,baseline,left,cupW,cupH,handW,cupCenter,handX}=c,handH=handLength*scale,handTop=baseline-handH;
+ ctx.save();
+ if(handReady){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(handPhoto,handPhoto.naturalWidth*handCrop.x,handPhoto.naturalHeight*handCrop.y,handPhoto.naturalWidth*handCrop.w,handPhoto.naturalHeight*handCrop.h,handX,handTop,handW*scale,handH)}
+ else{ctx.fillStyle='#76634d';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(handFailed?'손 이미지 불러오기 실패':'손 이미지 불러오는 중…',handX+handW*scale/2,baseline-handH/2)}
+ ctx.fillStyle='#5c4835';ctx.font='600 14px system-ui,sans-serif';ctx.textAlign='center';
+ ctx.fillText('컵 '+fmt(geom.dim.h)+' mm',cupCenter,baseline+23);ctx.fillText('손 '+handLength+' mm',handX+handW*scale/2,baseline+23);
+ if($('showDims').checked){
+  ctx.strokeStyle='#92816e';ctx.fillStyle='#695744';ctx.lineWidth=1;ctx.font='12px system-ui,sans-serif';
+  const bar=(x,y1,y2,label)=>{ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.moveTo(x-4,y1);ctx.lineTo(x+4,y1);ctx.moveTo(x-4,y2);ctx.lineTo(x+4,y2);ctx.stroke();ctx.save();ctx.translate(x-8,(y1+y2)/2);ctx.rotate(-Math.PI/2);ctx.fillText(label,0,0);ctx.restore()};
+  bar(Math.max(12,left-17),baseline-cupH*scale,baseline,fmt(cupH)+' mm');
+  const hx=Math.min(w-12,handX+handW*scale+17);
+  ctx.beginPath();ctx.moveTo(hx,handTop);ctx.lineTo(hx,baseline);ctx.moveTo(hx-4,handTop);ctx.lineTo(hx+4,handTop);ctx.moveTo(hx-4,baseline);ctx.lineTo(hx+4,baseline);ctx.stroke();
+  ctx.save();ctx.translate(hx+12,(handTop+baseline)/2);ctx.rotate(-Math.PI/2);ctx.fillText(handLength+' mm',0,0);ctx.restore();
+ }
+ ctx.restore()
+}
+function selectView(next){view=next;document.querySelectorAll('#viewTabs button').forEach(b=>{const on=b.dataset.view===next;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});canvas.hidden=next!=='perspective'||!shadersOK;drawing.hidden=next==='perspective'&&shadersOK;$('stageHint').textContent=next==='perspective'?'드래그하여 회전 · 스크롤하여 확대':(next==='compare'?'동일 축척 · 손끝에서 손목까지 예시 길이':next==='section'?'단면 · 실제 내부 형상 및 벽 두께 근사':'치수 검토 · 스크롤하여 확대');$('autoRotate').hidden=next!=='perspective';if($('handCompareSettings'))$('handCompareSettings').hidden=next!=='compare';for(const id of ['zoomIn','zoomOut','homeView'])$(id).hidden=next==='compare';if(next!=='perspective'){rotating=false;$('autoRotate').classList.remove('selected')}dirty=true}
 $('viewTabs').addEventListener('click',e=>{if(e.target.dataset.view)selectView(e.target.dataset.view)});$('showDims').onchange=()=>dirty=true;
 $('autoRotate').onclick=()=>{rotating=!rotating;$('autoRotate').classList.toggle('selected',rotating)};$('zoomIn').onclick=()=>{zoom=clamp(zoom*1.12,.65,1.8);dirty=true};$('zoomOut').onclick=()=>{zoom=clamp(zoom/1.12,.65,1.8);dirty=true};$('homeView').onclick=()=>{azimuth=.40;elevation=.30;zoom=1;dirty=true};
-$('stage').addEventListener('wheel',e=>{if(e.target.tagName!=='CANVAS')return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.65,1.8);dirty=true},{passive:false});
+$('stage').addEventListener('wheel',e=>{if(e.target.tagName!=='CANVAS'||view==='compare')return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.65,1.8);dirty=true},{passive:false});
 let drag=null;for(const surface of [canvas,drawing]){surface.addEventListener('pointerdown',e=>{if(view!=='perspective')return;drag={x:e.clientX,y:e.clientY};surface.setPointerCapture(e.pointerId);rotating=false;$('autoRotate').classList.remove('selected')});surface.addEventListener('pointermove',e=>{if(!drag)return;azimuth+=(e.clientX-drag.x)*.012;elevation=clamp(elevation+(e.clientY-drag.y)*.009,-.35,1.38);drag={x:e.clientX,y:e.clientY};dirty=true});surface.addEventListener('pointerup',()=>drag=null);surface.addEventListener('pointercancel',()=>drag=null);}
 $('capture').onclick=()=>{const source=canvas.hidden?drawing:canvas,out=document.createElement('canvas');out.width=source.width;out.height=source.height;const ctx=out.getContext('2d');ctx.fillStyle='#efe7d9';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(source,0,0);out.toBlob(blob=>{if(!blob){tell('이미지를 저장하지 못했어');return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MUG-001-'+view+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);tell('이미지를 저장했어')})};
 function update3DDims(){const el=$('dimensionBadge'),d=geom.dim;el.hidden=view!=='perspective'||!$('showDims').checked;el.textContent=fmt(d.w)+' × '+fmt(d.d)+' × '+fmt(d.h)+' mm · 입구 '+fmt(d.rim)+' mm'}
 function renderSoftware(mode='perspective'){
  const ctx=drawing.getContext('2d'),dpr=Math.min(window.devicePixelRatio||1,2),w=drawing.width/dpr,h=drawing.height/dpr,aspect=w/h;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const ortho=mode!=='perspective',target=geom.bounds.min.map((a,i)=>(a+geom.bounds.max[i])/2),span=geom.bounds.max.map((a,i)=>a-geom.bounds.min[i]),dist=Math.max(3.4,span[0]*1.8,span[1]*2.15,span[2]*1.8)*(aspect<1?1/aspect:1)/zoom;
- let eye,up=[0,1,0];if(mode==='front')eye=[target[0],target[1],target[2]+10];else if(mode==='side')eye=[target[0]+10,target[1],target[2]];else if(mode==='top'){eye=[target[0],target[1]+10,target[2]];up=[0,0,-1]}else eye=[target[0]+dist*Math.sin(azimuth)*Math.cos(elevation),target[1]+dist*Math.sin(elevation),target[2]+dist*Math.cos(azimuth)*Math.cos(elevation)];
+ const comparison=mode==='compare',ortho=mode!=='perspective',target=geom.bounds.min.map((a,i)=>(a+geom.bounds.max[i])/2),span=geom.bounds.max.map((a,i)=>a-geom.bounds.min[i]),dist=Math.max(3.4,span[0]*1.8,span[1]*2.15,span[2]*1.8)*(aspect<1?1/aspect:1)/zoom;
+ let eye,up=[0,1,0];if(mode==='front'||comparison)eye=[target[0],target[1],target[2]+10];else if(mode==='side')eye=[target[0]+10,target[1],target[2]];else if(mode==='top'){eye=[target[0],target[1]+10,target[2]];up=[0,0,-1]}else eye=[target[0]+dist*Math.sin(azimuth)*Math.cos(elevation),target[1]+dist*Math.sin(elevation),target[2]+dist*Math.cos(azimuth)*Math.cos(elevation)];
  const zz=vectorNorm(sub(eye,target)),xx=vectorNorm(cross(up,zz)),yy=cross(zz,xx),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
- const focal=h/2/Math.tan(.68/2),osc=Math.max(15,Math.min((w-110)/Math.max(.1,mode==='side'?span[2]:span[0]),(h-115)/Math.max(.1,mode==='top'?span[2]:span[1])))*zoom;
- const project=v=>{const d=sub(v,eye),depth=-dot(d,zz),k=ortho?osc:focal/depth;return [w/2+dot(d,xx)*k,h/2-dot(d,yy)*k,depth]};
+ const cmp=comparison?compareLayout(w,h,span):null;const focal=h/2/Math.tan(.68/2),osc=cmp?cmp.scale*60:Math.max(15,Math.min((w-110)/Math.max(.1,mode==='side'?span[2]:span[0]),(h-115)/Math.max(.1,mode==='top'?span[2]:span[1])))*zoom;
+ const project=v=>{const d=sub(v,eye),depth=-dot(d,zz),k=ortho?osc:focal/depth;return cmp?[cmp.cupCenter+dot(d,xx)*k,cmp.baseline-(v[1]-geom.bounds.min[1])*k,depth]:[w/2+dot(d,xx)*k,h/2-dot(d,yy)*k,depth]};
  const pix=[],vnorm=[],constColor=parseColor(colorInfo(p.color)[1]),light=vectorNorm([-.55,1.4,1.05]),fill=vectorNorm([.8,.55,-1]);
  for(let i=0;i<geom.pos.length;i+=3){const v=[geom.pos[i],geom.pos[i+1],geom.pos[i+2]],n=[geom.norm[i],geom.norm[i+1],geom.norm[i+2]];pix.push(project(v));const eyeDir=ortho?zz:vectorNorm(sub(eye,v)),hi=vectorNorm(light.map((a,k)=>a+eyeDir[k]));let lum=.64+.41*Math.max(dot(n,light),0)+.12*Math.max(dot(n,fill),0),spec=Math.pow(Math.max(dot(n,hi),0),12+p.finish*.53)*(.10+.34*p.finish/100);vnorm.push([lum,spec,dot(n,eyeDir)]);}
  if(!ortho){const a=project([.1,0,0]),shadowW=Math.max(14,focal*(p.w+visibleHandle(p)*.6)/120/a[2]),shadowH=shadowW*Math.max(.08,Math.sin(Math.max(elevation,.08)))*.65;
  ctx.save();ctx.translate(a[0],a[1]+2);ctx.scale(shadowW,shadowH);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(69,43,24,.27)');g.addColorStop(1,'rgba(69,43,24,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore()}
+ if(cmp){ctx.save();ctx.strokeStyle='#b5a58f';ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(Math.max(12,cmp.left-12),cmp.baseline);ctx.lineTo(Math.min(w-12,cmp.handX+cmp.handW*cmp.scale+12),cmp.baseline);ctx.stroke();ctx.restore()}
  const faces=[];for(let i=0;i<geom.index.length;i+=3){const ia=geom.index[i],ib=geom.index[i+1],ic=geom.index[i+2],a=pix[ia],b=pix[ib],c=pix[ic],na=vnorm[ia],nb=vnorm[ib],nc=vnorm[ic];
  if(na[2]+nb[2]+nc[2]<-.065)continue;
  const lum=(na[0]+nb[0]+nc[0])/3,spec=(na[1]+nb[1]+nc[1])/3;
  faces.push([a,b,c,(a[2]+b[2]+c[2])/3,lum,spec,ia,ib,ic])}
  faces.sort((a,b)=>b[3]-a[3]);ctx.lineJoin='round';ctx.lineWidth=.65;
  for(const [a,b,c,depth,lum,spec,ia,ib,ic] of faces){const color='rgb('+constColor.map(ch=>Math.round(clamp(ch*lum+spec,0,1)*255)).join(',')+')';ctx.fillStyle=color;ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fill();ctx.stroke();if(hasArtwork){const ua=[geom.uv[ia*2],geom.uv[ia*2+1]],ub=[geom.uv[ib*2],geom.uv[ib*2+1]],uc=[geom.uv[ic*2],geom.uv[ic*2+1]];if(textureTouches(ua,ub,uc))drawDecal(ctx,a,b,c,ua,ub,uc,lum)}}
- if(ortho&&$('showDims').checked){const all=pix.slice(0,geom.bodyCount),x0=Math.min(...all.map(a=>a[0])),x1=Math.max(...all.map(a=>a[0])),y0=Math.min(...all.map(a=>a[1])),y1=Math.max(...all.map(a=>a[1]));ctx.strokeStyle='#817468';ctx.fillStyle='#665746';ctx.lineWidth=1;ctx.font='12px system-ui';ctx.textAlign='center';const line=(ax,ay,bx,by)=>{ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke()};const X=Math.max(24,x0-25),Y=Math.min(h-48,y1+23);line(x0,Y,x1,Y);line(x0,Y-5,x0,Y+5);line(x1,Y-5,x1,Y+5);ctx.fillText('몸체 '+fmt(mode==='side'?geom.dim.d:geom.dim.w)+' mm',(x0+x1)/2,Y-7);line(X,y0,X,y1);line(X-5,y0,X+5,y0);line(X-5,y1,X+5,y1);ctx.save();ctx.translate(X-8,(y0+y1)/2);ctx.rotate(-Math.PI/2);ctx.fillText(fmt(mode==='top'?geom.dim.d:geom.dim.h)+' mm',0,0);ctx.restore()}
+ if(cmp){drawCompareReference(ctx,w,h,cmp)}else if(ortho&&$('showDims').checked){const all=pix.slice(0,geom.bodyCount),x0=Math.min(...all.map(a=>a[0])),x1=Math.max(...all.map(a=>a[0])),y0=Math.min(...all.map(a=>a[1])),y1=Math.max(...all.map(a=>a[1]));ctx.strokeStyle='#817468';ctx.fillStyle='#665746';ctx.lineWidth=1;ctx.font='12px system-ui';ctx.textAlign='center';const line=(ax,ay,bx,by)=>{ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke()};const X=Math.max(24,x0-25),Y=Math.min(h-48,y1+23);line(x0,Y,x1,Y);line(x0,Y-5,x0,Y+5);line(x1,Y-5,x1,Y+5);ctx.fillText('몸체 '+fmt(mode==='side'?geom.dim.d:geom.dim.w)+' mm',(x0+x1)/2,Y-7);line(X,y0,X,y1);line(X-5,y0,X+5,y0);line(X-5,y1,X+5,y1);ctx.save();ctx.translate(X-8,(y0+y1)/2);ctx.rotate(-Math.PI/2);ctx.fillText(fmt(mode==='top'?geom.dim.d:geom.dim.h)+' mm',0,0);ctx.restore()}
 }
 setupGL();update();renderSaved();selectView(view);resize();new ResizeObserver(resize).observe($('stage'));
 function frame(){if(rotating&&view==='perspective'){azimuth+=.007;dirty=true}if(dirty&&geom){dirty=false;if(view==='perspective'){if(shadersOK)renderGL();else renderSoftware()}else if(view==='section')renderDrawing(view);else renderSoftware(view);update3DDims()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
