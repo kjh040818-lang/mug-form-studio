@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cup CAD — 머그 디자인 작업실</title>
 <meta name="description" content="둥글고 균형 잡힌 나만의 머그 디자인을 설계하는 파라메트릭 작업실">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -25,13 +25,13 @@
 </div>
 </aside>
 <section class="preview panel">
-<div class="preview-head"><div><div class="kicker">MUG 001</div><h2>형태 미리보기</h2></div><div class="tabs" id="viewTabs"><button data-view="perspective" class="active">3D</button><button data-view="front">정면</button><button data-view="side">측면</button><button data-view="top">평면</button><button data-view="section">단면</button></div></div>
+<div class="preview-head"><div><div class="kicker">MUG 001</div><h2>형태 미리보기</h2></div><div class="tabs" id="viewTabs"><button data-view="perspective" class="active">3D</button><button data-view="front">정면</button><button data-view="side">측면</button><button data-view="top">평면</button><button data-view="section">단면</button><button data-view="compare" title="손과 컵을 동일 축척으로 비교">손 비교</button></div></div>
 <div class="stage" id="stage">
 <div class="stage-grid"></div>
 <canvas id="model" aria-label="조절 가능한 3D 머그컵"></canvas>
 <canvas id="drawing" aria-label="머그컵 치수도" hidden></canvas>
 <div class="stage-toolbar"><button class="tool" id="autoRotate" title="자동 회전" aria-label="자동 회전">⟳</button><button class="tool" id="zoomIn" title="확대" aria-label="확대">＋</button><button class="tool" id="zoomOut" title="축소" aria-label="축소">−</button><button class="tool" id="homeView" title="시점 초기화" aria-label="시점 초기화">⌂</button></div>
-<div id="dimensionBadge" class="dimension-badge"></div><div class="stage-foot"><span id="stageHint">드래그하여 회전 · 스크롤하여 확대</span><label><input type="checkbox" id="showDims" checked> 치수 표시</label></div>
+<div id="dimensionBadge" class="dimension-badge"></div><div id="handCompareSettings" class="hand-compare-settings" hidden><label for="handLength">손 길이</label><input id="handLength" type="number" min="130" max="220" step="1" value="175" aria-label="손끝에서 손목까지 길이"><span>mm</span><button id="resetHandLength" type="button" title="기준값 175mm로 설정">기준값</button></div><div class="stage-foot"><span id="stageHint">드래그하여 회전 · 스크롤하여 확대</span><label><input type="checkbox" id="showDims" checked> 치수 표시</label></div>
 </div>
 <div class="preview-bottom"><div class="preset-title">형태 프리셋</div><div id="presets" class="presets"></div></div>
 </section>
@@ -51,6 +51,7 @@
 </aside>
 </main>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=4"></script>
+<script src="hand-reference.js?v=1"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
