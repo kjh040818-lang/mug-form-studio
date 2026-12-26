@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mug Form Studio — 머그 디자인 작업실</title>
+<meta name="description" content="둥글고 균형 잡힌 나만의 머그 디자인을 설계하는 파라메트릭 작업실">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="header-brand"><div class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 9h17l-1 11a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5L6 9Zm17 3h2a4 4 0 0 1 0 8h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h1>Mug Form Studio</h1><div class="sub">머그 디자인 작업실</div></div></div>
+<div class="header-right"><span id="saveStatus" class="save-status">브라우저에 자동 저장</span><button id="reset" class="button">초기화</button><button id="export" class="button primary">설계값 내보내기</button></div>
+</header>
+<main class="workspace">
+<aside class="settings panel">
+<div class="panel-head"><h2>형태 설정</h2><span class="muted small">mm · %</span></div>
+<div class="setting-scroll">
+<section class="controls-group"><h3>몸체</h3><div id="bodyControls"></div></section>
+<section class="controls-group"><h3>손잡이</h3><div id="handleControls"></div></section>
+<section class="controls-group"><h3>재질 · 색상</h3><div id="materialControls"></div><div class="palette" id="palette"></div></section>
+</div>
+</aside>
+<section class="preview panel">
+<div class="preview-head"><div><div class="kicker">MUG 001</div><h2>형태 미리보기</h2></div><div class="tabs" id="viewTabs"><button data-view="perspective" class="active">3D</button><button data-view="front">정면</button><button data-view="side">측면</button><button data-view="top">평면</button><button data-view="section">단면</button></div></div>
+<div class="stage" id="stage">
+<div class="stage-grid"></div>
+<canvas id="model" aria-label="조절 가능한 3D 머그컵"></canvas>
+<canvas id="drawing" aria-label="머그컵 치수도" hidden></canvas>
+<div class="stage-toolbar"><button class="tool" id="autoRotate" title="자동 회전" aria-label="자동 회전">⟳</button><button class="tool" id="zoomIn" title="확대" aria-label="확대">＋</button><button class="tool" id="zoomOut" title="축소" aria-label="축소">−</button><button class="tool" id="homeView" title="시점 초기화" aria-label="시점 초기화">⌂</button></div>
+<div id="dimensionBadge" class="dimension-badge"></div><div class="stage-foot"><span id="stageHint">드래그하여 회전 · 스크롤하여 확대</span><label><input type="checkbox" id="showDims" checked> 치수 표시</label></div>
+</div>
+<div class="preview-bottom"><div class="preset-title">형태 프리셋</div><div id="presets" class="presets"></div></div>
+</section>
+<aside class="details panel">
+<div class="panel-head"><h2>설계 정보</h2><button class="text-button" id="capture">이미지 저장</button></div>
+<div class="detail-scroll">
+<div class="capacity"><div>예상 사용 용량</div><strong id="capacity">—</strong><span>입구에서 5mm 아래까지</span></div>
+<div class="stat-grid">
+<div><span>몸체 최대 폭</span><b id="diameter">—</b></div><div><span>입구 외경</span><b id="rimSize">—</b></div><div><span>높이</span><b id="heightSize">—</b></div><div><span>바닥 외경</span><b id="baseSize">—</b></div>
+<div><span>높이 / 폭</span><b id="ratio">—</b></div><div><span>만수 용량</span><b id="fullCapacity">—</b></div>
+</div>
+<div class="detail-section"><h3>비례 확인</h3><svg id="miniDiagram" viewBox="0 0 238 171" role="img" aria-label="머그컵 정면 치수"></svg></div>
+<div class="detail-section"><h3>제작용 치수</h3><div id="shrinkControl"></div><div class="shrink-stats" id="rawSizes"></div><p class="note">소성 전 치수는 입력한 선형 수축률로 역산한 값이야. 실제 점토의 수축률을 확인해야 해.</p></div>
+<div class="detail-section"><div class="section-head"><h3>저장한 디자인</h3><button id="saveDesign" class="text-button">＋ 저장</button></div><div id="savedList"></div></div>
+<p class="note">형태 검토용 3D 모델과 근사 용량이야. 실제 제작 전 강도, 수축, 안정성 및 식기 안전성을 별도로 확인해야 해.</p>
+</div>
+</aside>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
