@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mug Form Studio — 머그 디자인 작업실</title>
 <meta name="description" content="둥글고 균형 잡힌 나만의 머그 디자인을 설계하는 파라메트릭 작업실">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -21,7 +21,7 @@
 </div>
 <div class="settings-pane" data-settings-pane="curves" hidden><section class="controls-group"><h3>세로 곡률</h3><div id="curvatureControls"></div></section><section class="controls-group"><h3>비정형 조형</h3><div id="organicControls"></div><div class="curve-presets"><button data-organic="round">대칭</button><button data-organic="lean">기울기</button><button data-organic="wave">물결</button><button data-organic="twist">비틀림</button></div></section><p class="note">굴곡을 변경하면 실제 입구와 몸체 치수, 예상 용량도 달라져. 조형 값은 제작 전 검토용이야.</p></div>
 <div class="settings-pane" data-settings-pane="material" hidden><section class="controls-group"><h3>재질 · 색상</h3><div id="materialControls"></div><div class="palette" id="palette"></div><div class="custom-color"><label for="colorPicker">직접 선택</label><input id="colorPicker" type="color" aria-label="직접 색상 선택" value="#d9c4a7"><input id="colorHex" type="text" maxlength="7" aria-label="색상 HEX 코드" spellcheck="false" value="#d9c4a7"></div><div id="colorName" class="color-name">크림 베이지</div></section></div>
-<div class="settings-pane" data-settings-pane="print" hidden><section class="controls-group"><div class="section-head"><h3>이미지</h3><button id="removeImage" class="text-button" type="button">삭제</button></div><label class="upload-box" for="uploadImage"><span id="uploadLabel">이미지 선택</span><small>PNG · JPG · WEBP</small></label><input id="uploadImage" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden"><div id="imageControls"></div></section><section class="controls-group"><div class="section-head"><h3>문구</h3><button id="clearText" class="text-button" type="button">삭제</button></div><textarea id="printText" maxlength="120" rows="2" placeholder="컵에 넣을 문구" aria-label="컵에 넣을 문구"></textarea><div class="print-style"><label for="printFont">글꼴</label><select id="printFont"><option value="sans">고딕</option><option value="serif">세리프</option><option value="mono">모노</option></select><label for="printColor">글자색</label><input id="printColor" type="color" value="#584737"></div><div id="textControls"></div><button id="downloadTexture" class="button print-export">인쇄 도안 PNG 저장</button></section><p class="note">이미지와 글씨는 실제 표면에 매핑돼 곡면에 맞춰 휘어져. 업로드한 이미지는 브라우저에서만 처리돼.</p></div>
+<div class="settings-pane" data-settings-pane="print" hidden><section class="controls-group"><div class="section-head"><h3>이미지</h3><button id="removeImage" class="text-button" type="button">삭제</button></div><label class="upload-box" for="uploadImage"><span id="uploadLabel">이미지 선택</span><small>PNG · JPG · WEBP</small></label><input id="uploadImage" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden"><div id="imageControls"></div></section><section class="controls-group"><div class="section-head"><h3>문구</h3><button id="clearText" class="text-button" type="button">삭제</button></div><textarea id="printText" maxlength="120" rows="2" placeholder="컵에 넣을 문구" aria-label="컵에 넣을 문구"></textarea><div class="print-style"><label for="printFont">글꼴</label><select id="printFont" aria-label="글꼴"></select><label for="printColor">글자색</label><input id="printColor" type="color" value="#584737"></div><div class="font-preview"><div id="fontSample">사랑과 위로 · Love</div><small id="fontStatus" role="status">기본 글꼴 · 바로 적용</small></div><div id="textControls"></div><button id="downloadTexture" class="button print-export">인쇄 도안 PNG 저장</button></section><p class="note">이미지와 글씨는 실제 표면에 매핑돼 곡면에 맞춰 휘어져. 업로드한 이미지는 브라우저에서만 처리돼.</p></div>
 </div>
 </aside>
 <section class="preview panel">
@@ -51,6 +51,6 @@
 </aside>
 </main>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=3.1"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
