@@ -128,7 +128,12 @@ function drawDecal(ctx,a,b,c,ua,ub,uc,lum){
  const x0=ua[0]*TX,y0=ua[1]*TY,x1=ub[0]*TX,y1=ub[1]*TY,x2=uc[0]*TX,y2=uc[1]*TY;
  const dx1=x1-x0,dy1=y1-y0,dx2=x2-x0,dy2=y2-y0,det=dx1*dy2-dx2*dy1;if(Math.abs(det)<1e-7)return;
  const ax=((b[0]-a[0])*dy2-(c[0]-a[0])*dy1)/det,bx=((b[1]-a[1])*dy2-(c[1]-a[1])*dy1)/det,cx=((c[0]-a[0])*dx1-(b[0]-a[0])*dx2)/det,dx=((c[1]-a[1])*dx1-(b[1]-a[1])*dx2)/det;
- ctx.save();ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.clip();ctx.transform(ax,bx,cx,dx,a[0]-ax*x0-cx*y0,a[1]-bx*x0-dx*y0);ctx.drawImage(textureShades[clamp(Math.round((lum-.52)/.085),0,8)]||textureCanvas,0,0);ctx.restore()
+ // Slightly overlap the software rasterizer's triangle clips to hide antialias seams.
+ const mx=(a[0]+b[0]+c[0])/3,my=(a[1]+b[1]+c[1])/3;
+ const dist=(v,w)=>Math.abs((w[0]-v[0])*(my-v[1])-(w[1]-v[1])*(mx-v[0]))/Math.max(.001,Math.hypot(w[0]-v[0],w[1]-v[1]));
+ const expand=1+Math.min(1.1,.95/Math.max(.2,Math.min(dist(a,b),dist(b,c),dist(c,a))));
+ const A=[mx+(a[0]-mx)*expand,my+(a[1]-my)*expand],B=[mx+(b[0]-mx)*expand,my+(b[1]-my)*expand],C=[mx+(c[0]-mx)*expand,my+(c[1]-my)*expand];
+ ctx.save();ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(C[0],C[1]);ctx.closePath();ctx.clip();ctx.transform(ax,bx,cx,dx,a[0]-ax*x0-cx*y0,a[1]-bx*x0-dx*y0);ctx.drawImage(textureShades[clamp(Math.round((lum-.52)/.085),0,8)]||textureCanvas,0,0);ctx.restore()
 }
 /* WebGL renderer with a smooth lathed body, a swept handle and soft ceramic lighting. */
 const canvas=$('model'),drawing=$('drawing');
